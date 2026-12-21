@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexum — MRO Portal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0A0F1E;--surface:#111827;--surface2:#1A2236;--border:#1E2D45;
+  --accent:#00D4FF;--accent2:#0099BB;--text:#E8EDF5;--muted:#6B7A99;
+  --success:#00E5A0;--warning:#FFB800;--danger:#FF4D6A;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:56px;border-bottom:1px solid var(--border);background:#000;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:.08em;color:var(--accent)}
+.logo span{color:var(--muted);font-size:12px;margin-left:10px;letter-spacing:.12em}
+.breadcrumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-family:var(--mono)}
+.breadcrumb .crumb{color:var(--text);cursor:pointer}.breadcrumb .crumb:hover{color:var(--accent)}
+.breadcrumb .sep{color:var(--border)}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-family:var(--mono);color:var(--success);letter-spacing:.1em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.screen{display:none;padding:32px;max-width:1100px;margin:0 auto}.screen.active{display:block}
+.page-title{font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px}
+.page-heading{font-size:26px;font-weight:600;color:var(--text);margin-bottom:24px}
+.search-wrap{position:relative;margin-bottom:28px;max-width:420px}
+.search-wrap input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:10px 14px 10px 38px;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--accent)}.search-wrap input::placeholder{color:var(--muted)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+.customer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.customer-card{background:var(--surface);border:1px solid var(--border);padding:20px;cursor:pointer;transition:border-color .2s,background .2s;position:relative;overflow:hidden}
+.customer-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent);transform:scaleY(0);transform-origin:bottom;transition:transform .2s}
+.customer-card:hover{border-color:var(--accent);background:var(--surface2)}.customer-card:hover::before{transform:scaleY(1)}
+.customer-card.new-ping{animation:ping .6s ease}
+@keyframes ping{0%{border-color:var(--accent);box-shadow:0 0 0 0 rgba(0,212,255,.4)}100%{border-color:var(--border);box-shadow:0 0 0 12px rgba(0,212,255,0)}}
+.customer-name{font-size:15px;font-weight:500;margin-bottom:6px}
+.customer-meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.customer-count{margin-top:14px;display:flex;gap:12px;flex-wrap:wrap}
+.count-pill{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--border);color:var(--muted)}
+.count-pill.has-items{border-color:var(--accent);color:var(--accent)}
+.count-pill.unclassified{border-color:var(--warning);color:var(--warning)}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:32px}
+.stage-card{background:var(--surface);border:1px solid var(--border);padding:18px 20px;cursor:pointer;transition:border-color .2s,background .2s}
+.stage-card:hover{border-color:var(--accent);background:var(--surface2)}
+.stage-card.unclassified-card{border-color:rgba(255,184,0,.3)}
+.stage-card.unclassified-card:hover{border-color:var(--warning)}
+.stage-label{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.stage-name{font-size:14px;font-weight:500;margin-bottom:10px}
+.stage-badge{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.05em}
+.stage-badge.warn{color:var(--warning)}
+.updates-card{background:var(--surface);border:1px solid var(--success);padding:18px 20px;cursor:pointer;transition:background .2s;display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.updates-card:hover{background:var(--surface2)}
+.updates-dot{width:10px;height:10px;border-radius:50%;background:var(--success);flex-shrink:0;animation:pulse 2s infinite}
+.updates-text{font-size:14px;font-weight:500}.updates-sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.ro-list{display:flex;flex-direction:column;gap:10px}
+.ro-row{background:var(--surface);border:1px solid var(--border);padding:16px 20px;display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:16px;cursor:pointer;transition:border-color .2s,background .2s}
+.ro-row:hover{border-color:var(--accent);background:var(--surface2)}
+.ro-number{font-family:var(--mono);font-size:14px;color:var(--accent)}
+.ro-pn{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.ro-date{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.ro-status{font-size:11px;font-family:var(--mono);letter-spacing:.1em;padding:4px 10px;border:1px solid;text-transform:uppercase}
+.status-open{color:var(--accent);border-color:var(--accent)}.status-action{color:var(--warning);border-color:var(--warning)}.status-done{color:var(--success);border-color:var(--success)}
+.table-header{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:16px;padding:8px 20px;font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,15,30,.85);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);width:720px;max-width:95vw;max-height:88vh;overflow-y:auto;position:relative}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start}
+.modal-ro{font-family:var(--mono);font-size:18px;color:var(--accent)}
+.modal-customer{font-size:12px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.modal-close{background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:6px 10px;font-size:14px;transition:border-color .2s,color .2s}
+.modal-close:hover{border-color:var(--danger);color:var(--danger)}
+.modal-body{padding:24px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.info-field label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.15em;text-transform:uppercase;display:block;margin-bottom:4px}
+.info-field .val{font-family:var(--mono);font-size:14px;color:var(--text)}
+.section-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.thread{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.message{padding:12px 14px;border:1px solid var(--border);background:var(--surface2)}
+.message.inbound{border-left:3px solid var(--accent)}.message.outbound{border-left:3px solid var(--success)}
+.msg-meta{font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+.msg-from{color:var(--text)}.msg-body{font-size:13px;line-height:1.6;white-space:pre-wrap}
+.compose textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:12px 14px;resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
+.compose textarea:focus{border-color:var(--accent)}
+.compose-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+.btn{padding:9px 18px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;cursor:pointer;border:1px solid;transition:background .2s,color .2s}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--muted)}.btn-ghost:hover{border-color:var(--text);color:var(--text)}
+.btn-warn{background:transparent;border-color:var(--warning);color:var(--warning)}.btn-warn:hover{background:var(--warning);color:var(--bg)}
+.btn-sm{padding:5px 12px;font-size:11px}
+.docs-list{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.doc-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border)}
+.doc-name{font-family:var(--mono);font-size:12px}
+.doc-tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:2px 8px;border:1px solid var(--border);color:var(--muted)}
+.notes-area{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:12px 14px;resize:vertical;min-height:80px;outline:none;transition:border-color .2s;margin-bottom:8px}
+.notes-area:focus{border-color:var(--accent)}
+.notes-saved{font-size:11px;font-family:var(--mono);color:var(--success);opacity:0;transition:opacity .3s}
+.notes-saved.show{opacity:1}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--accent);color:var(--text);font-family:var(--mono);font-size:12px;padding:12px 18px;z-index:999;display:flex;align-items:center;gap:10px;transform:translateY(80px);opacity:0;transition:transform .3s,opacity .3s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+.empty{padding:48px 0;text-align:center;font-family:var(--mono);font-size:13px;color:var(--muted)}
+body.auth-pending{visibility:hidden}
+.header-right{display:flex;align-items:center;gap:16px}
+.user-email{font-family:var(--mono);font-size:11px;color:var(--muted)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body class="auth-pending">
+<header>
+  <div style="display:flex;align-items:center;gap:16px">
+    <a href="index.html" style="display:flex;align-items:center;opacity:.85;transition:opacity .2s" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'"><img src="NEXUM-LOGO.png" alt="Nexum" style="height:55px;width:auto;display:block"></a>
+  </div>
+  <div class="breadcrumb" id="breadcrumb"><span class="crumb" onclick="goScreen(1)">Customers</span></div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <span class="user-email" id="userEmail"></span>
+    <button class="btn btn-ghost btn-sm" id="signOutBtn">SIGN OUT</button>
+  </div>
+</header>
+
+<div class="screen active" id="screen1">
+  <div class="page-title">MRO INBOX</div>
+  <div class="page-heading">Customers</div>
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="customerSearch" placeholder="Search customer..." oninput="filterCustomers()">
+  </div>
+  <div class="customer-grid" id="customerGrid"></div>
+</div>
+
+<div class="screen" id="screen2">
+  <div class="page-title">REPAIR LIFECYCLE</div>
+  <div class="page-heading" id="screen2Heading">Customer</div>
+  <div class="updates-card" onclick="openUpdates()">
+    <div class="updates-dot"></div>
+    <div>
+      <div class="updates-text">Immediate Updates</div>
+      <div class="updates-sub" id="updatesSubtext">0 new messages</div>
+    </div>
+  </div>
+  <div class="stage-grid" id="stageGrid"></div>
+</div>
+
+<div class="screen" id="screen3">
+  <div class="page-title">REPAIR ORDERS</div>
+  <div class="page-heading" id="screen3Heading">Stage</div>
+  <div class="table-header">
+    <span>Repair Order</span><span>Part Number</span><span>Date</span><span>Status</span>
+  </div>
+  <div class="ro-list" id="roList"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-ro" id="modalRO">RO-000000</div>
+        <div class="modal-customer" id="modalCustomer">—</div>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">X CLOSE</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid" id="infoGrid"></div>
+      <div style="margin-bottom:16px">
+        <div class="section-label">Reassign Stage</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <select id="stageSelect" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 10px;outline:none">
+            <option value="RFQ/capability request">RFQ / Capability Request</option>
+            <option value="Part shipped">Part Shipped</option>
+            <option value="Quote issued">Quote Issued</option>
+            <option value="Quote approval">Quote Approval</option>
+            <option value="Repair complete">Repair Complete</option>
+            <option value="Unclassified">Unclassified</option>
+          </select>
+          <button class="btn btn-warn btn-sm" onclick="saveStage()">Save Stage</button>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="section-label">Documents</div>
+      <div class="docs-list" id="docsList"></div>
+      <hr class="divider">
+      <div class="section-label">Notes</div>
+      <textarea class="notes-area" id="notesArea" placeholder="Add internal notes about this repair order..."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <span class="notes-saved" id="notesSaved">Saved</span>
+        <button class="btn btn-ghost btn-sm" onclick="saveNotes()">Save Notes</button>
+      </div>
+      <hr class="divider">
+      <div class="section-label">Message Thread</div>
+      <div class="thread" id="thread"></div>
+      <div class="compose">
+        <textarea id="composeBox" placeholder="Type a message to send to this customer..."></textarea>
+        <div class="compose-actions">
+          <button class="btn btn-ghost" onclick="draftWithAI()">AI Draft</button>
+          <button class="btn btn-primary" onclick="sendMessage()">Send Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toastMsg">New email received</span></div>
+
+<script>
+emailjs.init("rIaEyjo-9FlKybLt3");
+
+var parsedEmails = [
+  {
+    customer:"Delta TechOps",rfq:"123456",ro:"RO-010101",pn:"CFM56-7B",sn:"987654321",
+    stage:"RFQ/capability request",confidence:95,
+    summary:"Customer requests repair capability check and quote for CFM56-7B engine part.",
+    date:"Sun, 28 Jun 2026 15:06:03 -0500",
+    from:"Elliott Choi <elliottchoi09alt@gmail.com>",
+    body:"Dear Example MRO, please check repair capabilities for CFM56-7B SN 987654321 RO-010101 RFQ 123456.",
+    messages:[{dir:"inbound",from:"Elliott Choi <elliottchoi09alt@gmail.com>",time:"15:06",body:"Dear Example MRO,\n\nPlease check the repair capabilities for this part and provide a quote.\n\nPart Number: CFM56-7B\nSerial Number: 987654321\nRepair Order: RO-010101\nRFQ Number: 123456\n\nBest regards,\nDelta TechOps"}],
+    docs:[]
+  },
+  {
+    customer:"Emirates Engineering",rfq:null,ro:"RO-020202",pn:"V2500-A5",sn:"112233445",
+    stage:"Part shipped",confidence:88,
+    summary:"Part V2500-A5 shipped via FedEx, expected Thursday or Friday.",
+    date:"Sun, 28 Jun 2026 15:08:35 -0500",
+    from:"Avitej Akula <avitej.akula@gmail.com>",
+    body:"Part shipped via FedEx tracking 7489 2031 9584.",
+    messages:[{dir:"inbound",from:"Avitej Akula <avitej.akula@gmail.com>",time:"15:08",body:"Example MRO Team,\n\nJust a heads up, we dropped the part in the mail yesterday via FedEx priority. Tracking number is 7489 2031 9584.\n\nPart: V2500-A5\nS/N: 112233445\nOur reference: RO-020202, PO 778899\n\n- Tony\nEmirates Engineering"}],
+    docs:[]
+  }
+];
+
+var localNotes = {};
+var currentCustomer = null;
+var currentStage = null;
+var currentRO = null;
+
+var STAGES = [
+  {key:"RFQ/capability request",label:"01 - RFQ",name:"Request for Quote"},
+  {key:"Part shipped",label:"02 - SHIPPED",name:"Part Shipped"},
+  {key:"Quote issued",label:"03 - QUOTE",name:"Quote Issued"},
+  {key:"Quote approval",label:"04 - APPROVAL",name:"Quote Approval"},
+  {key:"Repair complete",label:"05 - COMPLETE",name:"Repair Complete"},
+  {key:"Unclassified",label:"UNCLASSIFIED",name:"Unclassified"}
+];
+
+function extractEmail(fromField) {
+  if (!fromField) return "";
+  var match = fromField.match(/<([^>]+)>/);
+  if (match) return match[1].trim();
+  if (fromField.indexOf("@") !== -1) return fromField.trim();
+  return "";
+}
+
+function showToast(msg) {
+  var t = document.getElementById("toast");
+  document.getElementById("toastMsg").textContent = msg;
+  t.classList.add("show");
+  setTimeout(function() { t.classList.remove("show"); }, 3500);
+}
+
+function goScreen(n) {
+  document.querySelectorAll(".screen").forEach(function(s) { s.classList.remove("active"); });
+  document.getElementById("screen" + n).classList.add("active");
+  updateBreadcrumb(n);
+  if (n === 1) renderCustomers();
+}
+
+function updateBreadcrumb(n) {
+  var bc = document.getElementById("breadcrumb");
+  if (n === 1) {
+    bc.innerHTML = '<span class="crumb" onclick="goScreen(1)">Customers</span>';
+  } else if (n === 2) {
+    bc.innerHTML = '<span class="crumb" onclick="goScreen(1)">Customers</span><span class="sep">/</span><span class="crumb">' + currentCustomer + '</span>';
+  } else {
+    bc.innerHTML = '<span class="crumb" onclick="goScreen(1)">Customers</span><span class="sep">/</span><span class="crumb" onclick="goScreen(2)">' + currentCustomer + '</span><span class="sep">/</span><span class="crumb">' + currentStage + '</span>';
+  }
+}
+
+function noteKey(e) { return e.customer + "__" + e.ro; }
+
+function getCustomers() {
+  var map = {};
+  parsedEmails.forEach(function(e) {
+    var name = e.customer || "Unknown";
+    if (!map[name]) map[name] = {name: name, emails: []};
+    map[name].emails.push(e);
+  });
+  return Object.values(map);
+}
+
+function renderCustomers(filter) {
+  filter = filter || "";
+  var grid = document.getElementById("customerGrid");
+  var customers = getCustomers().filter(function(c) {
+    return c.name.toLowerCase().includes(filter.toLowerCase());
+  });
+  if (!customers.length) {
+    grid.innerHTML = '<div class="empty">No customers found</div>';
+    return;
+  }
+  grid.innerHTML = customers.map(function(c) {
+    var stageCounts = {};
+    c.emails.forEach(function(e) {
+      var s = e.stage || "Unclassified";
+      stageCounts[s] = (stageCounts[s] || 0) + 1;
+    });
+    var pills = Object.entries(stageCounts).map(function(entry) {
+      var s = entry[0]; var n = entry[1];
+      var isUnclass = s === "Unclassified";
+      var cls = isUnclass ? "count-pill unclassified" : "count-pill has-items";
+      var label = isUnclass ? "UNCLASSIFIED" : (n + " " + s.split("/")[0].trim().toUpperCase());
+      return '<span class="' + cls + '">' + label + '</span>';
+    }).join("");
+    var safeId = c.name.replace(/\s/g, "-").replace(/[^a-zA-Z0-9\-]/g, "");
+    var safeName = c.name.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    return '<div class="customer-card" id="card-' + safeId + '" onclick="selectCustomer(\'' + safeName + '\')">' +
+      '<div class="customer-name">' + c.name + '</div>' +
+      '<div class="customer-meta">' + c.emails.length + ' repair order' + (c.emails.length !== 1 ? "s" : "") + '</div>' +
+      '<div class="customer-count">' + pills + '</div>' +
+      '</div>';
+  }).join("");
+}
+
+function filterCustomers() {
+  renderCustomers(document.getElementById("customerSearch").value);
+}
+
+function selectCustomer(name) {
+  currentCustomer = name;
+  renderStages();
+  goScreen(2);
+}
+
+function renderStages() {
+  document.getElementById("screen2Heading").textContent = currentCustomer;
+  var emails = parsedEmails.filter(function(e) { return e.customer === currentCustomer; });
+  var newCount = emails.filter(function(e) {
+    var last = e.messages && e.messages[e.messages.length - 1];
+    return last && last.dir === "inbound";
+  }).length;
+  document.getElementById("updatesSubtext").textContent = newCount + " awaiting response";
+  var grid = document.getElementById("stageGrid");
+  grid.innerHTML = STAGES.map(function(s) {
+    var count = emails.filter(function(e) { return e.stage === s.key; }).length;
+    var isUnclass = s.key === "Unclassified";
+    var cardClass = isUnclass ? "stage-card unclassified-card" : "stage-card";
+    var badgeClass = (isUnclass && count > 0) ? "stage-badge warn" : "stage-badge";
+    var safeName = s.name.replace(/'/g, "\\'");
+    var safeKey = s.key.replace(/'/g, "\\'");
+    return '<div class="' + cardClass + '" onclick="selectStage(\'' + safeKey + '\',\'' + safeName + '\')">' +
+      '<div class="stage-label">' + s.label + '</div>' +
+      '<div class="stage-name">' + s.name + '</div>' +
+      '<div class="' + badgeClass + '">' + (count > 0 ? count + " active" : "— none") + '</div>' +
+      '</div>';
+  }).join("");
+}
+
+function openUpdates() {
+  var emails = parsedEmails.filter(function(e) { return e.customer === currentCustomer; });
+  if (emails.length) openRO(emails[0]);
+}
+
+function selectStage(stageKey, stageName) {
+  currentStage = stageName;
+  var emails = parsedEmails.filter(function(e) {
+    return e.customer === currentCustomer && e.stage === stageKey;
+  });
+  window._stageEmails = emails;
+  document.getElementById("screen3Heading").textContent = stageName;
+  var list = document.getElementById("roList");
+  if (!emails.length) {
+    list.innerHTML = '<div class="empty">No repair orders at this stage</div>';
+  } else {
+    list.innerHTML = emails.map(function(e, i) {
+      var lastMsg = e.messages && e.messages[e.messages.length - 1];
+      var needsReply = lastMsg && lastMsg.dir === "inbound";
+      var isUnclass = e.stage === "Unclassified";
+      var statusClass = (isUnclass || needsReply) ? "status-action" : "status-open";
+      var statusText = isUnclass ? "REVIEW NEEDED" : (needsReply ? "REPLY NEEDED" : "OPEN");
+      var dateStr = e.date ? e.date.split(" ").slice(1, 4).join(" ") : "—";
+      return '<div class="ro-row" onclick="openRO(window._stageEmails[' + i + '])">' +
+        '<div class="ro-number">' + (e.ro || "—") + '</div>' +
+        '<div class="ro-pn">PN: ' + (e.pn || "—") + ' | SN: ' + (e.sn || "—") + '</div>' +
+        '<div class="ro-date">' + dateStr + '</div>' +
+        '<div class="ro-status ' + statusClass + '">' + statusText + '</div>' +
+        '</div>';
+    }).join("");
+  }
+  goScreen(3);
+}
+
+function openRO(e) {
+  if (!e) return;
+  currentRO = e;
+  var emailAddr = extractEmail(e.from);
+  var confidence = (e.confidence !== undefined && e.confidence !== null) ? e.confidence : null;
+  var confColor = confidence === null ? "var(--muted)" : confidence >= 80 ? "var(--success)" : confidence >= 60 ? "var(--warning)" : "var(--danger)";
+  var confLabel = confidence === null ? "—" : confidence + "% " + (confidence >= 80 ? "HIGH" : confidence >= 60 ? "MEDIUM" : "LOW");
+  document.getElementById("modalRO").textContent = e.ro || "—";
+  document.getElementById("modalCustomer").textContent = e.customer + " · " + e.stage;
+  document.getElementById("infoGrid").innerHTML =
+    '<div class="info-field"><label>Part Number</label><div class="val">' + (e.pn || "—") + '</div></div>' +
+    '<div class="info-field"><label>Serial Number</label><div class="val">' + (e.sn || "—") + '</div></div>' +
+    '<div class="info-field"><label>RFQ</label><div class="val">' + (e.rfq || "—") + '</div></div>' +
+    '<div class="info-field"><label>Date Received</label><div class="val">' + (e.date ? e.date.split(" ").slice(1, 4).join(" ") : "—") + '</div></div>' +
+    '<div class="info-field"><label>Stage</label><div class="val">' + (e.stage || "—") + '</div></div>' +
+    '<div class="info-field"><label>AI Confidence</label><div class="val" style="color:' + confColor + ';font-weight:500">' + confLabel + '</div></div>' +
+    '<div class="info-field" style="grid-column:1/-1"><label>Customer Contact</label><div class="val" style="font-size:12px;word-break:break-all">' + (e.from || "—") + (emailAddr ? '<br><span style="color:var(--accent);font-size:11px">' + emailAddr + '</span>' : '') + '</div></div>';
+  document.getElementById("stageSelect").value = e.stage || "Unclassified";
+  var dl = document.getElementById("docsList");
+  if (e.docs && e.docs.length) {
+    dl.innerHTML = e.docs.map(function(d) {
+      return '<div class="doc-row">' +
+        '<div class="doc-name">doc ' + d.name + '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center">' +
+        '<div class="doc-tag">' + d.tag + '</div>' +
+        '<div class="doc-tag" style="border-color:var(--muted);color:var(--muted)">VIEW</div>' +
+        '</div></div>';
+    }).join("");
+  } else {
+    dl.innerHTML = '<div class="empty" style="padding:16px 0">No documents attached</div>';
+  }
+  var key = noteKey(e);
+  document.getElementById("notesArea").value = localNotes[key] || e.notes || "";
+  document.getElementById("notesSaved").classList.remove("show");
+  document.getElementById("thread").innerHTML = (e.messages || []).map(function(m) {
+    return '<div class="message ' + m.dir + '">' +
+      '<div class="msg-meta"><span class="msg-from">' + (m.dir === "inbound" ? m.from : "You (Example MRO)") + '</span><span>' + (m.time || "") + '</span></div>' +
+      '<div class="msg-body">' + (m.body || "") + '</div>' +
+      '</div>';
+  }).join("");
+  document.getElementById("composeBox").value = "";
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById("modalOverlay")) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById("modalOverlay").classList.remove("open");
+}
+
+function saveStage() {
+  if (!currentRO) return;
+  var newStage = document.getElementById("stageSelect").value;
+  if (newStage === currentRO.stage) { showToast("Stage unchanged"); return; }
+  currentRO.stage = newStage;
+  document.getElementById("modalCustomer").textContent = currentRO.customer + " · " + newStage;
+  var idx = parsedEmails.findIndex(function(x) { return x.ro === currentRO.ro && x.customer === currentRO.customer; });
+  if (idx !== -1) parsedEmails[idx].stage = newStage;
+  showToast("Stage updated to " + newStage);
+  renderCustomers();
+  renderStages();
+}
+
+function saveNotes() {
+  if (!currentRO) return;
+  var text = document.getElementById("notesArea").value;
+  var key = noteKey(currentRO);
+  localNotes[key] = text;
+  var idx = parsedEmails.findIndex(function(x) { return x.ro === currentRO.ro && x.customer === currentRO.customer; });
+  if (idx !== -1) parsedEmails[idx].notes = text;
+  currentRO.notes = text;
+  var saved = document.getElementById("notesSaved");
+  saved.classList.add("show");
+  setTimeout(function() { saved.classList.remove("show"); }, 2000);
+}
+
+function sendMessage() {
+  var box = document.getElementById("composeBox");
+  var text = box.value.trim();
+  if (!text || !currentRO) return;
+  var toEmail = extractEmail(currentRO.from);
+  if (!toEmail) { showToast("No customer email found"); return; }
+  var subject = "Re: " + (currentRO.ro || "Repair Order") + " — " + (currentRO.pn || "");
+  emailjs.send("service_hzlvhwr", "template_cymee67", {
+    to_email: toEmail,
+    subject: subject,
+    message: text,
+    reply_to: "example.mro.email@gmail.com"
+  }).then(function() {
+    var thread = document.getElementById("thread");
+    var now = new Date();
+    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, "0");
+    thread.innerHTML += '<div class="message outbound"><div class="msg-meta"><span class="msg-from">You (Example MRO)</span><span>' + time + '</span></div><div class="msg-body">' + text + '</div></div>';
+    box.value = "";
+    thread.scrollTop = thread.scrollHeight;
+    showToast("Email sent to " + toEmail);
+  }, function(err) {
+    showToast("Send failed — check console");
+    console.error("EmailJS error:", err);
+  });
+}
+
+function draftWithAI() {
+  var e = currentRO;
+  if (!e) return;
+  var box = document.getElementById("composeBox");
+  box.value = "Drafting...";
+  box.disabled = true;
+  var threadText = (e.messages || []).map(function(m) {
+    return (m.dir === "inbound" ? "CUSTOMER: " : "YOU: ") + m.body;
+  }).join("\n\n---\n\n");
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 400,
+      messages: [{
+        role: "user",
+        content: "You are an aviation MRO repair shop assistant drafting a professional email reply.\n\nRepair order context:\nCustomer: " + e.customer + "\nRO: " + (e.ro || "—") + "\nPN: " + (e.pn || "—") + "\nSN: " + (e.sn || "—") + "\nStage: " + (e.stage || "—") + "\n\nEmail thread so far:\n" + threadText + "\n\nDraft a professional, concise reply that addresses what the customer said. Sign off as Example MRO. Return only the email body text, no subject line."
+      }]
+    })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    box.value = data.content[0].text.trim();
+    box.disabled = false;
+  }).catch(function() {
+    var stageDefaults = {
+      "RFQ/capability request": "Dear " + e.customer + " team,\n\nThank you for your inquiry. We confirm capability on PN " + (e.pn || "the referenced part") + ". We will proceed with evaluation and provide a firm quotation following teardown and inspection.\n\nBest regards,\nExample MRO",
+      "Part shipped": "Dear " + e.customer + " team,\n\nWe confirm receipt of PN " + (e.pn || "the part") + " SN " + (e.sn || "—") + " for RO " + (e.ro || "—") + ". Incoming inspection is underway.\n\nBest regards,\nExample MRO",
+      "Quote issued": "Dear " + e.customer + " team,\n\nFirm quotation for RO " + (e.ro || "—") + " attached. Valid 30 days. Please reply with written approval to proceed.\n\nBest regards,\nExample MRO",
+      "Quote approval": "Dear " + e.customer + " team,\n\nThank you for the approval. Work on RO " + (e.ro || "—") + " commences immediately.\n\nBest regards,\nExample MRO",
+      "Repair complete": "Dear " + e.customer + " team,\n\nRO " + (e.ro || "—") + " complete. FAA Form 8130-3 enclosed. Please confirm return shipping address.\n\nBest regards,\nExample MRO",
+      "Unclassified": "Dear " + e.customer + " team,\n\nThank you for your message. Could you please provide more details so we can assist you correctly?\n\nBest regards,\nExample MRO"
+    };
+    box.value = stageDefaults[e.stage] || ("Dear " + e.customer + " team,\n\nUpdate regarding RO " + (e.ro || "—") + ".\n\nBest regards,\nExample MRO");
+    box.disabled = false;
+  });
+}
+
+renderCustomers();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+var firebaseConfig = {
+  apiKey: "AIzaSyA9z1eM2TQyMGC-YSupaYksXb2bThE_ZTk",
+  authDomain: "nexum-7533f.firebaseapp.com",
+  projectId: "nexum-7533f",
+  storageBucket: "nexum-7533f.firebasestorage.app",
+  messagingSenderId: "754154560620",
+  appId: "1:754154560620:web:de57e08f3b004084d68c49"
+};
+
+var app = initializeApp(firebaseConfig);
+var db = getFirestore(app);
+var auth = getAuth(app);
+var unsubscribeEmails = null;
+
+// Gate the portal: only signed-in users see it; everyone else goes back to sign-in.
+onAuthStateChanged(auth, function(user) {
+  if (!user) {
+    if (unsubscribeEmails) { unsubscribeEmails(); unsubscribeEmails = null; }
+    window.location.replace("index.html#signin");
+    return;
+  }
+  document.getElementById("userEmail").textContent = user.email || "";
+  document.body.classList.remove("auth-pending");
+  if (!unsubscribeEmails) unsubscribeEmails = startEmailListener();
+});
+
+document.getElementById("signOutBtn").addEventListener("click", function() {
+  signOut(auth);
+});
+
+function startEmailListener() {
+return onSnapshot(collection(db, "emails"), function(snapshot) {
+  snapshot.docChanges().forEach(function(change) {
+    var e = change.doc.data();
+    e._docId = change.doc.id;
+    if (!e.customer) return;
+    if (!e.messages) e.messages = [{dir:"inbound",from:e.from||"",time:e.date||"",body:e.body||""}];
+    if (!e.docs) e.docs = [];
+
+    if (change.type === "added") {
+      var exists = parsedEmails.some(function(x) { return x.ro === e.ro && x.date === e.date && x.customer === e.customer; });
+      if (!exists) {
+        parsedEmails.unshift(e);
+        showToast("New email from " + e.customer + " — " + e.stage);
+        if (document.getElementById("screen1").classList.contains("active")) {
+          renderCustomers();
+          setTimeout(function() {
+            var safeId = (e.customer || "").replace(/\s/g, "-").replace(/[^a-zA-Z0-9\-]/g, "");
+            var card = document.getElementById("card-" + safeId);
+            if (card) card.classList.add("new-ping");
+          }, 100);
+        }
+      }
+    }
+
+    if (change.type === "modified") {
+      var idx = parsedEmails.findIndex(function(x) { return x.ro === e.ro && x.customer === e.customer; });
+      if (idx !== -1) {
+        parsedEmails[idx] = e;
+      } else {
+        parsedEmails.unshift(e);
+      }
+      showToast("Update: " + e.customer + " — " + e.stage);
+      if (document.getElementById("screen1").classList.contains("active")) {
+        renderCustomers();
+      }
+    }
+  });
+});
+}
+</script>
+</body>
+</html>
